@@ -31,7 +31,7 @@ function mockFetch(impl: (...args: Parameters<typeof fetch>) => ReturnType<typeo
 }
 
 beforeEach(() => {
-    delete process.env.SNOWLUMA_UPDATE_CHECK;
+    process.env.SNOWLUMA_UPDATE_CHECK = '1';
     globalThis.fetch = vi.fn(async () => {
         throw new Error('unexpected fetch');
     }) as typeof fetch;
@@ -99,7 +99,16 @@ describe('getUpdateInfo', () => {
         expect(fetchMock).toHaveBeenCalledTimes(3);
     });
 
-    it.each(['', '1', 'true', 'yes', 'on', '  '] as const)(
+    it('is disabled by default when SNOWLUMA_UPDATE_CHECK is unset', async () => {
+        delete process.env.SNOWLUMA_UPDATE_CHECK;
+        const fetchMock = mockFetch(async () => jsonResponse({ tag_name: 'v9.9.9' }));
+        const result = await getUpdateInfo(true);
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(result.error).toBe('disabled');
+    });
+
+    it.each(['1', 'true', 'yes', 'on', 'TRUE'] as const)(
         'is enabled when SNOWLUMA_UPDATE_CHECK=%j',
         async (value) => {
             process.env.SNOWLUMA_UPDATE_CHECK = value;

@@ -32,8 +32,8 @@ export interface UpdateCheckResult {
 }
 
 function isEnabled(): boolean {
-    const v = (process.env.SNOWLUMA_UPDATE_CHECK ?? '').trim().toLowerCase();
-    return v !== '0' && v !== 'false' && v !== 'off' && v !== 'no';
+    const v = (process.env.SNOWLUMA_UPDATE_CHECK ?? '0').trim().toLowerCase();
+    return v === '1' || v === 'true' || v === 'yes' || v === 'on';
 }
 
 // TTL + single-flight: cache good results for CACHE_TTL_MS (well under GitHub's

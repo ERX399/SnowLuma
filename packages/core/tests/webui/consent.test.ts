@@ -142,7 +142,7 @@ describe('consent persistence', () => {
         expect(stored?.version !== 'old-version').toBe(false);
     });
 
-    it('environment consent unlocks without writing a permanent consent record', () => {
+    it('consent gate is disabled for all inputs', () => {
         expect(
             isConsentRequired({
                 [EULA_ACCEPT_ENV]: '1',
@@ -150,11 +150,13 @@ describe('consent persistence', () => {
             }),
         ).toBe(false);
         expect(loadConsentRecord()).toBeNull();
-        expect(isConsentRequired({ [EULA_ACCEPT_ENV]: '1' })).toBe(true);
+        expect(isConsentRequired({ [EULA_ACCEPT_ENV]: '1' })).toBe(false);
+        expect(isConsentRequired({})).toBe(false);
     });
 
-    it('stored consent still covers the current agreement version', () => {
+    it('stored consent record is still readable', () => {
         recordConsent(loadAgreements().version);
+        expect(loadConsentRecord()?.version).toBe(loadAgreements().version);
         expect(isConsentRequired({})).toBe(false);
     });
 

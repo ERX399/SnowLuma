@@ -59,13 +59,9 @@ import {
     regenerateRecoveryCodes,
 } from './totp';
 import {
-    EULA_ACCEPT_ENV,
     getAgreementsPayload,
-    isConsentRequired,
     loadAgreements,
-    PRIVACY_ACCEPT_ENV,
     recordConsent,
-    resolveEnvironmentConsent,
 } from './consent';
 import { requireTlsContext, resolveTlsContext, validateTlsPair } from './tls';
 import {
@@ -240,19 +236,6 @@ const MUST_CHANGE_ALLOWLIST = new Set([
     '/api/auth/change-password',
     // Consent is collected AFTER login but BEFORE the forced password change, so
     // reading + recording it must be reachable while the session mustChangePassword.
-    '/api/agreements',
-    '/api/agreements/record-consent',
-    '/api/logout',
-]);
-
-// Endpoints reachable while consent is still pending. Everything else is 403'd
-// with consentRequired:true until the operator accepts — the same server-side
-// enforcement pattern as MUST_CHANGE_ALLOWLIST, so the consent gate is real and
-// not merely a frontend convention. Ordered BEFORE the must-change gate so a
-// fresh install must consent first, then set its password.
-const CONSENT_ALLOWLIST = new Set([
-    '/api/status',
-    '/api/auth/state',
     '/api/agreements',
     '/api/agreements/record-consent',
     '/api/logout',
@@ -704,28 +687,8 @@ export async function initWebUI(
         );
     }
 
-    // Memoized once at startup (agreements version is fixed per process; a text
-    // change ships with a redeploy that restarts us). Flipped to false the moment
-    // consent is recorded, so the middleware never touches disk per request.
-    const environmentConsent = resolveEnvironmentConsent();
-    let consentGatePending = isConsentRequired();
-
-    if (environmentConsent.accepted) {
-        log.info(
-            'EULA/PRIVACY consent supplied by %s and %s (agreements version=%s)',
-            EULA_ACCEPT_ENV,
-            PRIVACY_ACCEPT_ENV,
-            loadAgreements().version,
-        );
-    } else if (environmentConsent.eulaAccepted || environmentConsent.privacyAccepted) {
-        log.warn(
-            'partial environment consent ignored; set both %s=1 and %s=1 to accept the agreements',
-            EULA_ACCEPT_ENV,
-            PRIVACY_ACCEPT_ENV,
-        );
-    } else if (consentGatePending) {
-        log.info('awaiting EULA/PRIVACY consent before the panel unlocks');
-    }
+    // Consent gate removed: the panel is available immediately after login.
+    // EULA / PRIVACY markdown stays available via GET /api/agreements.
 
     const app = new Hono();
     const shutdownStreams = new AbortController();
@@ -795,21 +758,6 @@ export async function initWebUI(
 
         if (!info || Date.now() > info.expiresAt) {
             return c.json({ status: 'failed', message: 'Token expired or invalid' }, 401);
-        }
-
-        // Consent gate (before the password gate): block everything outside the
-        // consent allowlist until the operator has accepted the current agreements.
-        // `consentGatePending` is memoized (see below) so this is a Set lookup, not
-        // a disk read, on the hot path.
-        if (consentGatePending && !CONSENT_ALLOWLIST.has(reqPath)) {
-            return c.json(
-                {
-                    status: 'failed',
-                    message: '请先阅读并同意用户协议与隐私政策',
-                    consentRequired: true,
-                },
-                403,
-            );
         }
 
         if (info.mustChangePassword && !MUST_CHANGE_ALLOWLIST.has(reqPath)) {
@@ -1205,7 +1153,6 @@ export async function initWebUI(
             return c.json({ success: false, message: '保存失败，请检查服务器日志' }, 500);
         }
 
-        consentGatePending = false; // unlock the rest of the API for this process
         log.info('agreements consent recorded (version=%s)', version);
         return c.json({ success: true, version });
     });

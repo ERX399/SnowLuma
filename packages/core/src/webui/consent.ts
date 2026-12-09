@@ -251,20 +251,9 @@ export function recordConsent(version: string): ConsentRecord {
     return record;
 }
 
-/** True when neither environment nor stored consent covers the current agreements. */
-export function isConsentRequired(env: ConsentEnvironment = process.env): boolean {
-    if (resolveEnvironmentConsent(env).accepted) {
-        return false;
-    }
-
-    const { docs, version } = loadAgreements();
-    const hasContent = docs.some((d) => d.text.trim().length > 0);
-
-    if (!hasContent) {
-        return false;
-    } // fail open: never brick the panel on a broken bundle
-
-    return loadConsentRecord()?.version !== version;
+/** Agreements are no longer gated; kept for API compatibility. */
+export function isConsentRequired(_env: ConsentEnvironment = process.env): boolean {
+    return false;
 }
 
 /** Public payload for GET /api/agreements (texts + version + consentRequired). */
