@@ -59,7 +59,7 @@ export function parseLatestReleasePage(html: string) {
     }
 
     const url = new URL(canonical, 'https://github.com');
-    const tag = /^\/SnowLuma\/SnowLuma\/releases\/tag\/([^/]+)$/.exec(url.pathname)?.[1];
+    const tag = /^\/ERX399\/SnowLuma\/releases\/tag\/([^/]+)$/.exec(url.pathname)?.[1];
     const decoded = tag && decodeURIComponent(tag);
     const version = decoded?.startsWith('v') ? decoded.slice(1) : undefined;
     const parsed = parseVersion(version);
