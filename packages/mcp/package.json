@@ -5,12 +5,12 @@
   "description": "MCP server exposing the SnowLuma OneBot action catalog (docs + JSON Schemas) and optional execution to LLM clients.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SnowLuma/SnowLuma.git",
+    "url": "git+https://github.com/ERX399/SnowLuma.git",
     "directory": "packages/mcp"
   },
-  "homepage": "https://github.com/SnowLuma/SnowLuma#readme",
+  "homepage": "https://github.com/ERX399/SnowLuma#readme",
   "bugs": {
-    "url": "https://github.com/SnowLuma/SnowLuma/issues"
+    "url": "https://github.com/ERX399/SnowLuma/issues"
   },
   "type": "module",
   "bin": {
